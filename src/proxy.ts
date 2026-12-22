@@ -1019,10 +1019,14 @@ async function handleChatCompletions(
       : undefined,
     permissionMode: bridgeOpenCodeTools ? "bypassPermissions" : "dontAsk",
     allowDangerouslySkipPermissions: bridgeOpenCodeTools,
+    // Rendered fresh on every request: by default Claude Code records the
+    // prompt on a session's first request and replays it on every resume,
+    // so changed instructions would only arrive after a compaction.
     systemPrompt: utilitySystemPrompt || {
       type: "preset",
       preset: "claude_code",
       ...(chatAppend ? { append: chatAppend } : {}),
+      snapshot: false,
     },
   });
   if (promptChannel) {
