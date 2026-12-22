@@ -178,7 +178,12 @@ export type StartClaudeQueryParams = {
   effort?: ClaudeEffort | string;
   systemPrompt?:
     | string
-    | { type: "preset"; preset: "claude_code"; append?: string };
+    | {
+        type: "preset";
+        preset: "claude_code";
+        append?: string;
+        snapshot?: boolean;
+      };
   canUseTool?: (
     toolName: string,
     input: Record<string, unknown>,
@@ -321,9 +326,13 @@ export async function startClaudeQuery(
       type: "preset";
       preset: "claude_code";
       append?: string;
+      snapshot?: boolean;
     } = { type: "preset", preset: "claude_code" };
     const append = trimmedString(presetSystemPrompt.append);
     if (append) systemPrompt.append = append;
+    if (typeof presetSystemPrompt.snapshot === "boolean") {
+      systemPrompt.snapshot = presetSystemPrompt.snapshot;
+    }
     options.systemPrompt = systemPrompt;
   } else {
     options.systemPrompt = { type: "preset", preset: "claude_code" };

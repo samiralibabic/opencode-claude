@@ -318,6 +318,9 @@ async function systemContext(ctx: Ctx) {
   assert.match(append, /<temporal_metadata>/);
   assert.doesNotMatch(append, /# Agent role/);
   assert.doesNotMatch(append, /best coding agent on the planet/);
+  // Rendered fresh on every request, so instruction changes reach a resumed
+  // session instead of the prompt recorded on its first request.
+  assert.equal(seen!.systemPrompt.snapshot, false);
 
   seen = null;
   await (await post("ctx-sub", {
@@ -328,6 +331,19 @@ async function systemContext(ctx: Ctx) {
     ],
   })).json();
   assert.match(String(seen!.systemPrompt.append), /# Agent role[\s\S]*EXPLORE-ROLE/);
+  assert.equal(seen!.systemPrompt.snapshot, false);
+
+  // A chat turn without system message or tools: no append, still rendered
+  // fresh.
+  seen = null;
+  await (await post("ctx-bare", {
+    messages: [{ role: "user", content: "hi" }],
+  })).json();
+  assert.deepEqual(seen!.systemPrompt, {
+    type: "preset",
+    preset: "claude_code",
+    snapshot: false,
+  });
 
   // Meta turns keep their own one-purpose prompt.
   seen = null;
@@ -588,6 +604,25 @@ async function queryOptions() {
     env: { ...process.env, [CLI_PATH_ENV]: "/opt/pinned/claude" },
   });
   assert.equal(pinned.pathToClaudeCodeExecutable, "/opt/pinned/claude");
+
+  // The preset's snapshot flag reaches the SDK as given, and only when given.
+  const fresh = await capture({
+    systemPrompt: { type: "preset", preset: "claude_code", append: "x", snapshot: false },
+  });
+  assert.deepEqual(fresh.systemPrompt, {
+    type: "preset",
+    preset: "claude_code",
+    append: "x",
+    snapshot: false,
+  });
+  const recorded = await capture({
+    systemPrompt: { type: "preset", preset: "claude_code", append: "x" },
+  });
+  assert.deepEqual(recorded.systemPrompt, { type: "preset", preset: "claude_code", append: "x" });
+  assert.equal("snapshot" in recorded.systemPrompt, false);
+  const custom = await capture({ systemPrompt: "You generate short session titles." });
+  assert.equal(custom.systemPrompt, "You generate short session titles.");
+  assert.deepEqual(plain.systemPrompt, { type: "preset", preset: "claude_code" });
 }
 
 async function main() {
