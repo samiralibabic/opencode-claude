@@ -2,7 +2,7 @@
 
 ## 0.17.1 - 2026-12-22
 
-- **Instruction changes reach a running session**: a change to AGENTS.md, to the agent's prompt or to a line another plugin adds (such as a `Current date:` line) now reaches Claude at the session's next turn. Before, Claude Code recorded the system prompt on a Claude session's first request and reused it on every resume, so changes only arrived after a compaction or in a new session. Chat turns now ask the Agent SDK to render the system prompt fresh on every request (`snapshot: false`). When the instructions are unchanged the prompt is identical and the prompt cache holds; a change rebuilds the cache once. Title and summary requests are unchanged.
+- **Instruction changes reach a running session**: a change to AGENTS.md, to the agent's prompt or to a line another plugin adds (such as a `Current date:` line) now reaches Claude at the session's next turn. Before, Claude Code could record the system prompt on a Claude session's first request and reuse it on every resume, so changes only arrived after a compaction or in a new session. Chat turns now ask the Agent SDK to render the system prompt fresh on every request (`snapshot: false`). When the instructions are unchanged, the prompt is identical and the prompt cache holds. A change rebuilds the cache once, and Claude drops its reasoning from earlier turns; besides instruction edits, this happens when the date line changes at midnight and when a Claude Code update changes its own prompt. A session started on an earlier version gets the current instructions at its first turn on 0.17.1. Title and summary requests are unchanged.
 
 ## 0.17.0 - 2026-11-26
 
